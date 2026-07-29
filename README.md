@@ -1,35 +1,45 @@
 # Task API
 
-A small CRUD API for a to-do list built with Python and FastAPI, now backed by SQLite so task data survives server restarts.
+A small CRUD API for a to-do list built with Python and FastAPI. For this assignment, the storage layer was swapped from the in-memory implementation to a repository abstraction that can connect to Postgres through Docker.
 
-## Why SQLite was chosen
+## Architecture note
 
-SQLite is a lightweight database stored in a single file, which makes it a great fit for small local projects. It requires no separate database server and is easy to start with while keeping the API behavior unchanged.
+The service and routes stay the same. Only the repository implementation changes behind the scenes. The API contract remains unchanged, while the persistence layer moves from the previous in-memory/SQLite approach to Postgres.
 
-## Database file
-
-The app creates a local SQLite database file named `tasks.db` in the project folder. On first run it will:
-
-- create the `tasks` table if it does not exist
-- insert three example tasks only if the table is empty
-
-## How to run it
+## Running with Docker Compose
 
 ```bash
-# 1. Clone the repo
-git clone https://github.com/<your-username>/<your-repo>.git
-cd <your-repo>
-
-# 2. Create a virtual environment and install dependencies
-python -m venv .venv
-.venv\Scripts\activate        # On macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-
-# 3. Run the server
-uvicorn main:app --reload --port 8000
+docker compose up --build
 ```
 
+This starts:
+- the Postgres database container
+- the FastAPI app container
+
 The API is available at `http://localhost:8000` and the Swagger docs at `http://localhost:8000/docs`.
+
+## Environment configuration
+
+Copy `.env.example` to `.env` and update the connection string if needed:
+
+```bash
+copy .env.example .env
+```
+
+The app uses `DATABASE_URL` from the environment.
+
+## Persistence proof
+
+To verify persistence:
+
+1. Start the stack with `docker compose up --build`
+2. Create a task with `POST /tasks`
+3. Stop and restart the containers with `docker compose down` and `docker compose up --build`
+4. Call `GET /tasks` again and confirm the task is still present
+
+## Database setup
+
+The database is initialized by `init.sql` and the `tasks` table is created automatically on first startup.
 
 ## Endpoints
 
@@ -43,16 +53,6 @@ The API is available at `http://localhost:8000` and the Swagger docs at `http://
 | — | GET | `/stats` | Task totals |
 | — | POST | `/reset` | Reset to the seed tasks |
 
-## Example SQL query
-
-```sql
-SELECT * FROM tasks;
-```
-
-## Database viewer screenshot
-
-Open the generated `tasks.db` file with a SQLite viewer such as DB Browser for SQLite to inspect the `tasks` table directly.
-
 ## Validation rules
 
 - `POST /tasks` and `PUT /tasks/{id}` reject a missing or empty title with `400 Bad Request`.
@@ -64,4 +64,5 @@ Open the generated `tasks.db` file with a SQLite viewer such as DB Browser for S
 - Python 3.10+
 - FastAPI
 - Uvicorn
-- SQLite (built into Python)
+- Postgres
+- Docker Compose
