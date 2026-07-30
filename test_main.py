@@ -5,10 +5,11 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 ROOT = Path(__file__).resolve().parent
-DB_PATH = ROOT / "tasks.db"
+DB_PATH = ROOT / "test_tasks.db"
 
 
 def reset_database():
+    os.environ["TASKS_DB_PATH"] = str(DB_PATH)
     if DB_PATH.exists():
         DB_PATH.unlink()
 

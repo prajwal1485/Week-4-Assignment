@@ -9,7 +9,10 @@ from psycopg2.extras import RealDictCursor
 
 load_dotenv()
 
-DB_PATH = Path(__file__).resolve().parent / "tasks.db"
+def get_db_path() -> Path:
+    return Path(os.getenv("TASKS_DB_PATH", str(Path(__file__).resolve().parent / "tasks.db")))
+
+
 SEED_TASKS = [
     {"id": 1, "title": "Buy milk", "done": False},
     {"id": 2, "title": "Walk the dog", "done": True},
@@ -45,7 +48,7 @@ class TaskRepository:
 
 class SQLiteTaskRepository(TaskRepository):
     def __init__(self) -> None:
-        self.db_path = DB_PATH
+        self.db_path = get_db_path()
 
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.db_path)

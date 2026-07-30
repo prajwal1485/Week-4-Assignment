@@ -1,68 +1,66 @@
 # Task API
 
-A small CRUD API for a to-do list built with Python and FastAPI. For this assignment, the storage layer was swapped from the in-memory implementation to a repository abstraction that can connect to Postgres through Docker.
+A secure FastAPI task API that combines CRUD operations with Supabase-style authentication. The service supports public and protected routes, bearer-token verification, and Swagger UI documentation for protected endpoints.
 
-## Architecture note
+## Features
 
-The service and routes stay the same. Only the repository implementation changes behind the scenes. The API contract remains unchanged, while the persistence layer moves from the previous in-memory/SQLite approach to Postgres.
+- CRUD task endpoints backed by SQLite or Postgres
+- Public endpoint: `GET /public/info`
+- Protected endpoint: `GET /protected/profile`
+- Protected logout route: `POST /auth/logout`
+- Swagger UI bearer authorization at `/docs`
 
-## Running with Docker Compose
+## Local setup
+
+1. Create a virtual environment and install dependencies:
 
 ```bash
-docker compose up --build
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
 ```
 
-This starts:
-- the Postgres database container
-- the FastAPI app container
-
-The API is available at `http://localhost:8000` and the Swagger docs at `http://localhost:8000/docs`.
-
-## Environment configuration
-
-Copy `.env.example` to `.env` and update the connection string if needed:
+2. Copy the sample environment file and update the values:
 
 ```bash
 copy .env.example .env
 ```
 
-The app uses `DATABASE_URL` from the environment.
+3. Start the API:
 
-## Persistence proof
+```bash
+uvicorn main:app --reload --port 8000
+```
 
-To verify persistence:
+The API will be available at `http://localhost:8000/docs`.
 
-1. Start the stack with `docker compose up --build`
-2. Create a task with `POST /tasks`
-3. Stop and restart the containers with `docker compose down` and `docker compose up --build`
-4. Call `GET /tasks` again and confirm the task is still present
+## Auth endpoints
 
-## Database setup
+| Endpoint | Method | Auth required | Purpose |
+|---|---|---|---|
+| `/auth/signup` | POST | No | Create a user account |
+| `/auth/login` | POST | No | Sign in and receive tokens |
+| `/auth/logout` | POST | Yes | End the active session |
+| `/public/info` | GET | No | Public information |
+| `/protected/profile` | GET | Yes | Read authenticated profile |
+| `/protected/dashboard` | GET | Yes | Protected dashboard example |
 
-The database is initialized by `init.sql` and the `tasks` table is created automatically on first startup.
+## Status codes
 
-## Endpoints
+- `201` for successful signup
+- `200` for successful login and protected reads
+- `204` for successful logout
+- `400` for missing auth input
+- `401` for missing, invalid, or expired tokens
 
-| CRUD operation | Method | Endpoint | Meaning |
-|----------------|--------|----------|---------|
-| Read | GET | `/tasks` | List tasks (supports `?done=` and `?search=`) |
-| Read | GET | `/tasks/{id}` | Get one task |
-| Create | POST | `/tasks` | Create a task |
-| Update | PUT | `/tasks/{id}` | Update a task |
-| Delete | DELETE | `/tasks/{id}` | Delete a task |
-| — | GET | `/stats` | Task totals |
-| — | POST | `/reset` | Reset to the seed tasks |
+## Testing
 
-## Validation rules
+Run the automated test suite with:
 
-- `POST /tasks` and `PUT /tasks/{id}` reject a missing or empty title with `400 Bad Request`.
-- `PUT /tasks/{id}` rejects a body with neither `title` nor `done` with `400 Bad Request`.
-- Unknown task IDs on `GET`, `PUT`, or `DELETE` return `404 Not Found`.
+```bash
+pytest
+```
 
-## Tech stack
+## GitHub and secrets
 
-- Python 3.10+
-- FastAPI
-- Uvicorn
-- Postgres
-- Docker Compose
+The repository ignores `.env` so Supabase credentials and local secrets are not committed to GitHub.
